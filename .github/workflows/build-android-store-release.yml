@@ -1,0 +1,53 @@
+name: Build & Verify Android-Store Release AAB (Google Play)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android-store-aab:
+    name: Build Play Store AAB (de.fitnesskind.app, API 36, Compliance Gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Android-Store Config & Policy Gates
+        uses: actions/checkout@v4
+        with:
+          path: store
+
+      - name: Checkout Shared Android App Source (FitnessKind-MemberApp-Android-Dev)
+        uses: actions/checkout@v4
+        with:
+          repository: erikgoersch0401-design/FitnessKind-MemberApp-Android-Dev
+          ref: master
+          path: android-dev
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Build Play Store Release AAB (Shared Code, Play Flavor)
+        working-directory: android-dev
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:bundlePlayRelease --no-daemon
+
+      - name: Verify Google Play Store Compliance Gate
+        run: |
+          AAB=$(find android-dev/app/build/outputs/bundle/playRelease -name "*.aab" | head -n 1)
+          python3 store/scripts/verify-play-store-compliance.py android-dev "$AAB"
+          mkdir -p dist
+          cp "$AAB" "dist/FitnessKind-MemberApp-Android-Store-de.fitnesskind.app.aab"
+          sha256sum "dist/FitnessKind-MemberApp-Android-Store-de.fitnesskind.app.aab" | tee dist/checksums.sha256
+
+      - name: Upload Play Store AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FitnessKind-MemberApp-Android-Store-AAB
+          path: dist/
+          retention-days: 14
