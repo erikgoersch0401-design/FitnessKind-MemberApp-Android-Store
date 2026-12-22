@@ -46,6 +46,7 @@ jobs:
           sha256sum "dist/FitnessKind-MemberApp-Android-Store-de.fitnesskind.app.aab" | tee dist/checksums.sha256
 
       - name: Upload Play Store AAB Artifact
+        if: false # Drive-Regel (22.12.2026): Artifact-Upload abgeschaltet (500-MB-Speicher/Kosten vermeiden)
         uses: actions/upload-artifact@v4
         with:
           name: FitnessKind-MemberApp-Android-Store-AAB
